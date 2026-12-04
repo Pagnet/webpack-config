@@ -23,7 +23,10 @@ const prodConfig = ({
   sentryProject = DEFAULT_SENTRY_PROJECT,
 }: ProdConfigProps) => {
   const { [SENTRY_AUTH_TOKEN_KEY]: envrcAuthToken, ...publicEnvs } = envs;
-  const sentryAuthToken = envrcAuthToken || process.env.SENTRY_AUTH_TOKEN;
+  const isProductionBuild = process.env.ENVIRONMENT_NAME === 'production';
+  const sentryAuthToken = isProductionBuild
+    ? envrcAuthToken || process.env.SENTRY_AUTH_TOKEN
+    : undefined;
 
   return {
     mode: 'production',
@@ -41,6 +44,7 @@ const prodConfig = ({
         org: 'blu-ip-ltda',
         project: sentryProject,
         authToken: sentryAuthToken,
+        disable: !isProductionBuild,
         sourcemaps: {
           filesToDeleteAfterUpload: ['./dist/**/*.map'],
         },
