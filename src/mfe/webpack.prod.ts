@@ -45,8 +45,18 @@ const prodConfig = ({
         project: sentryProject,
         authToken: sentryAuthToken,
         disable: !isProductionBuild,
+        release: {
+          create: false,
+          finalize: false,
+          inject: false,
+        },
         sourcemaps: {
           filesToDeleteAfterUpload: ['./dist/**/*.map'],
+        },
+        errorHandler: (error: Error) => {
+          console.warn(
+            `[sentry] upload de sourcemap falhou, o build segue sem ele: ${error.message}`
+          );
         },
       }),
     ],
