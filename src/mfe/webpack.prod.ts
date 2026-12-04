@@ -10,27 +10,44 @@ interface ProdConfigProps {
   publicPath: string;
   envs: Record<string, string>;
   alias?: Record<string, string>;
-  sentryProject: string;
+  sentryProject?: string;
 }
 
-const prodConfig = ({ moduleFederation, publicPath, envs, sentryProject }: ProdConfigProps) => ({
-  mode: 'production',
-  output: {
-    filename: '[name].[contenthash].js',
-    publicPath: publicPath,
-  },
-  plugins: [
-    new DefinePlugin({
-      'process.env': JSON.stringify(envs),
-    }),
-    moduleFederation,
-    sentryWebpackPlugin({
-      org: 'blu-ip-ltda',
-      project: sentryProject,
-      authToken: envs.MFE_SENTRY_AUTH_TOKEN,
-    }),
-  ],
-});
+const DEFAULT_SENTRY_PROJECT = 'mfe-core';
+const SENTRY_AUTH_TOKEN_KEY = 'MFE_SENTRY_AUTH_TOKEN';
+
+const prodConfig = ({
+  moduleFederation,
+  publicPath,
+  envs,
+  sentryProject = DEFAULT_SENTRY_PROJECT,
+}: ProdConfigProps) => {
+  const { [SENTRY_AUTH_TOKEN_KEY]: envrcAuthToken, ...publicEnvs } = envs;
+  const sentryAuthToken = envrcAuthToken || process.env.SENTRY_AUTH_TOKEN;
+
+  return {
+    mode: 'production',
+    devtool: sentryAuthToken ? 'hidden-source-map' : false,
+    output: {
+      filename: '[name].[contenthash].js',
+      publicPath: publicPath,
+    },
+    plugins: [
+      new DefinePlugin({
+        'process.env': JSON.stringify(publicEnvs),
+      }),
+      moduleFederation,
+      sentryWebpackPlugin({
+        org: 'blu-ip-ltda',
+        project: sentryProject,
+        authToken: sentryAuthToken,
+        sourcemaps: {
+          filesToDeleteAfterUpload: ['./dist/**/*.map'],
+        },
+      }),
+    ],
+  };
+};
 
 export default ({ moduleFederation, name, alias, publicPath, envs, sentryProject }: ProdConfigProps) => 
   merge(
